@@ -144,6 +144,7 @@
     margin-top: 3px; font-size: 11px; color: var(--text-3); line-height: 1.55;
     font-family: "SF Mono", Menlo, Consolas, monospace; word-break: break-all;
   }
+  .spec-empty { color: var(--orange); font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
 
   .sec-title { font-size: 13px; font-weight: 600; margin: 16px 0 8px; display: flex; align-items: center; gap: 6px; }
   .sec-title::before { content: ""; width: 3px; height: 12px; background: var(--primary); border-radius: 2px; }
@@ -409,9 +410,9 @@ const items = [
   {
     no: 3, declaredCode: "6402992000",
     name: "塑料面运动鞋靴",
-    spec: "0|0|运动鞋靴|塑料面|橡塑底|无品牌|无货号",
-    specIssue: "规格型号要素不完整：缺少鞋面材质成分比例，可能影响归类判定",
-    factors: [["用途","运动穿着"],["鞋面材质","塑料"],["鞋底材质","橡胶"],["品牌","无品牌"],["货号","无货号"]],
+    spec: "",
+    specIssue: "缺少【类别（男士）】【成分含量】",
+    factors: [],
     price: "21,120.00", status: "warn",
     note: "鞋面材质描述笼统，建议补充申报要素",
     result: { type: "warn", text: "申报编码 6402992000 方向正确，但「鞋面材质」为归类关键要素，当前规格型号仅写「塑料面」，建议补充成分比例后重报。" },
@@ -516,7 +517,7 @@ function renderForm() {
       </td>
       <td>
         <div class="g-name">${it.name}</div>
-        <div class="g-spec">${it.spec}</div>
+        <div class="g-spec">${it.spec || '<span class="spec-empty">规格型号未填写</span>'}</div>
       </td>
       <td>${it.price}</td>
     </tr>`;
@@ -550,7 +551,7 @@ function renderTable() {
       <td class="code-mono">${adopted ? '<span class="mark-fixed">[正]</span>' : ""}${it.effCode}</td>
       <td>
         <div>${it.name}</div>
-        <div class="spec-line">${it.spec}</div>
+        <div class="spec-line">${it.spec || '<span class="spec-empty">规格型号未填写</span>'}</div>
       </td>
       <td><span class="status-tag ${stClass[adopted ? "fixed" : it.status]}">${stText[adopted ? "fixed" : it.status]}</span></td>
       <td style="color:var(--text-3);font-size:11.5px">${it.note}</td>
@@ -562,8 +563,10 @@ function renderDetail() {
   const it = items[currentIdx];
   const adopted = it.adoptedIdx !== null;
   // 归类要素：AI 抽取的「要素名 + 要素值」，与规格型号申报要素对应
-  const kwTags = it.factors.map(([k, v]) =>
-    `<span class="kw"><span class="k">${k}</span><span class="v">${v}</span></span>`).join("");
+  const kwTags = it.factors.length
+    ? it.factors.map(([k, v]) =>
+        `<span class="kw"><span class="k">${k}</span><span class="v">${v}</span></span>`).join("")
+    : `<span style="font-size:12px;color:var(--text-3)">规格型号未填写，无法抽取归类要素</span>`;
 
   let recHtml;
   if (!it.recs.length) {
@@ -735,8 +738,7 @@ function renderConfirm() {
   $("sumTotal").textContent = items.length;
   $("confirmPanel").innerHTML = `
     <div class="intro">
-      即将核验以下 <b>${items.length}</b> 项商品的申报编码
-      <span class="sub">AI 将依据「商品名称 + 规格型号」中的申报要素与税则规则进行归类比对，请确认商品信息已填写完整</span>
+      即将核验以下商品的申报编码及要素，请确认商品信息已填写完整
     </div>
     <div class="cf-table">
       <table>
@@ -749,7 +751,7 @@ function renderConfirm() {
               <td class="code-mono">${it.effCode}</td>
               <td>
                 <div>${it.name}</div>
-                <div class="spec-line">${it.spec}</div>
+                <div class="spec-line">${it.spec || '<span class="spec-empty">规格型号未填写</span>'}</div>
               </td>
               <td>${it.specIssue
                 ? `<span class="cf-bad">⚠ 待补充</span>`
