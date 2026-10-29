@@ -74,14 +74,6 @@
   }
   .issue-icon:hover { background: #c01c1c; }
 
-  .reopen-btn {
-    position: fixed; right: 32px; top: 96px; z-index: 5; display: none;
-    align-items: center; gap: 6px; background: var(--primary); color: #fff;
-    border: none; padding: 10px 18px; border-radius: 20px; font-size: 14px;
-    cursor: pointer; box-shadow: 0 4px 12px rgba(43,92,224,.35);
-  }
-  .reopen-btn.show { display: flex; }
-
   /* ===== 抽屉 ===== */
   .mask { position: fixed; inset: 0; background: rgba(0,0,0,.32); z-index: 10; transition: opacity .25s; }
   .mask.hide { opacity: 0; pointer-events: none; }
@@ -284,6 +276,41 @@
     border-radius: 6px; z-index: 99; opacity: 0; pointer-events: none; transition: all .25s;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== 首页可编辑商品表 ===== */
+  .btn-audit {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    background: var(--primary); color: #fff; border: none; border-radius: 4px;
+    padding: 7px 18px; font-size: 13px; font-weight: 500; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(43,92,224,.28);
+  }
+  .btn-audit:hover { background: #2149bd; }
+  .fill-chip {
+    font-size: 12px; font-weight: 400; padding: 3px 10px; border-radius: 12px;
+    background: var(--green-bg); color: var(--green); white-space: nowrap;
+  }
+  .fill-chip.bad { background: var(--orange-bg); color: var(--orange); }
+  .edit-hint { font-weight: 400; font-size: 11.5px; color: var(--text-3); }
+  .editable {
+    border-radius: 3px; padding: 1px 4px; margin-left: -4px; outline: none;
+    transition: background .15s, box-shadow .15s; min-height: 18px;
+  }
+  .editable:hover { background: #f4f6fa; }
+  .editable:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--primary), 0 0 0 3px var(--primary-light); }
+  .editable:empty::before { content: attr(data-ph); color: #c2c6ce; font-style: normal; }
+  .g-spec.editable { font-weight: 400; }
+  .g-spec.editable.empty-spec, .g-spec.editable.empty-spec:empty::before { color: var(--orange); }
+  /* 申报要素列 */
+  .fe-cell { font-size: 11.5px; line-height: 1.9; }
+  .fe { color: var(--text-2); white-space: nowrap; }
+  .fe.miss { color: var(--orange); }
+  .fe-sep { color: #c9cdd4; }
+  .row-issue { color: var(--orange); font-size: 11px; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+  .dirty-hint {
+    display: flex; gap: 8px; margin-bottom: 12px; padding: 9px 12px; border-radius: 6px;
+    border: 1px solid #c3d2f8; background: var(--primary-light); color: #22409c;
+    font-size: 12.5px; line-height: 1.6;
+  }
 </style>
 </head>
 <body>
@@ -299,6 +326,8 @@
   <div class="page-title">
     出口报关单（申报草稿）
     <span class="sync-banner" id="syncBanner"></span>
+    <span class="fill-chip" id="fillChip">✔ 信息填写完整</span>
+    <button class="btn-audit" onclick="openDrawer()">AI 审核</button>
   </div>
 
   <div class="panel">
@@ -310,14 +339,16 @@
   </div>
 
   <div class="panel">
-    <div class="sec-title" style="margin-top:2px">商品明细</div>
+    <div class="sec-title" style="margin-top:2px">商品明细
+      <span class="edit-hint">商品名称、规格型号可直接编辑，点击「AI 审核」按当前填写内容核验</span>
+    </div>
     <table class="goods-table">
       <thead>
         <tr>
           <th style="width:48px">序号</th>
           <th style="width:170px">商品编号</th>
           <th>商品名称、规格型号</th>
-          <th style="width:100px">总价(USD)</th>
+          <th style="width:170px">申报要素</th>
         </tr>
       </thead>
       <tbody id="formTbody"></tbody>
@@ -325,12 +356,10 @@
   </div>
 </div>
 
-<button class="reopen-btn" id="reopenBtn" onclick="openDrawer()">🤖 打开 AI 编码审核</button>
-
-<div class="mask" id="mask" onclick="closeDrawer()"></div>
+<div class="mask hide" id="mask" onclick="closeDrawer()"></div>
 
 <!-- ===== 抽屉 ===== -->
-<div class="drawer" id="drawer">
+<div class="drawer hide" id="drawer">
   <div class="d-header">
     <div>
       <div class="d-title">AI 编码审核</div>
@@ -385,13 +414,14 @@
 
 <script>
 // ============ 数据 ============
-// spec：规格型号，按规范申报格式打印（品牌类型代码|出口享惠情况代码|申报要素…）
+// spec：规格型号，按规范申报格式打印（品牌类型代码|出口享惠情况代码|品名|申报要素…|品牌|型号/货号）
+// slots：该税号的申报要素模板（有序）。工 fill 状态 = 规格型号里各槽位是否填写，由 parseSpec 实时推导
 const items = [
   {
     no: 1, declaredCode: "8207501000",
     name: "合金钢钻头",
     spec: "0|0|合金钢钻头|工业用|直径≤10mm|无品牌|无型号",
-    factors: [["用途","金属钻孔用（工业）"],["材质","合金钢"],["规格","直径≤10mm"],["品牌","无品牌"],["型号","无型号"]],
+    slots: ["品名", "用途", "规格", "品牌", "型号"],
     price: "12,950.00", status: "pass",
     note: "编码与品名、材质匹配",
     result: { type: "pass", text: "申报编码 8207501000 与商品描述（带旋转工作面的合金钢钻头，工业用）匹配，归类依据：HS 8207 税则注释。" },
@@ -401,7 +431,7 @@ const items = [
     no: 2, declaredCode: "8205400000",
     name: "手动螺丝刀",
     spec: "0|0|手动螺丝刀|钢制|6件套|无品牌|无型号",
-    factors: [["用途","拧紧螺丝用"],["材质","钢制"],["规格","6件套"],["品牌","无品牌"],["型号","无型号"]],
+    slots: ["品名", "材质", "规格", "品牌", "型号"],
     price: "8,760.00", status: "pass",
     note: "编码与品名、用途匹配",
     result: { type: "pass", text: "申报编码 8205400000 与商品描述匹配，手动螺丝刀归入 8205.40，无需调整。" },
@@ -410,21 +440,22 @@ const items = [
   {
     no: 3, declaredCode: "6402992000",
     name: "塑料面运动鞋靴",
-    spec: "",
-    specIssue: "缺少【类别（男士）】【成分含量】",
-    factors: [],
+    spec: "0|0|塑料面运动鞋靴|运动鞋|无品牌|无货号",
+    slots: ["品名", "款式", "类别（男士）", "成分含量", "品牌", "货号"],
+    dynamicIssue: true,          // 结论由「规格型号要素是否填全」实时决定
     price: "21,120.00", status: "warn",
-    note: "鞋面材质描述笼统，建议补充申报要素",
-    result: { type: "warn", text: "申报编码 6402992000 方向正确，但「鞋面材质」为归类关键要素，当前规格型号仅写「塑料面」，建议补充成分比例后重报。" },
-    recs: [
+    note: "",
+    result: { type: "warn", text: "" },
+    recsWhenIssue: [
       { code: "6402992090", name: "其他橡塑底运动鞋靴", match: "mid", reason: "补充鞋面材质构成后可维持", desc: "补充鞋面材质构成（如：鞋面 100% 聚氯乙烯）后可维持该编码。", source: "《规范申报目录》6402" }
-    ]
+    ],
+    recs: []
   },
   {
     no: 4, declaredCode: "8543709990",
     name: "电动玩具车",
     spec: "0|0|电动玩具车|塑料及金属|电池驱动|可遥控|无品牌|无货号",
-    factors: [["用途","儿童娱乐"],["材质","塑料及金属"],["动力","电池驱动（含锂电池）"],["功能","可遥控"],["品牌","无品牌"],["型号","CT-880"]],
+    slots: ["品名", "材质", "动力", "功能", "品牌", "货号"],
     price: "9,300.00", status: "fail",
     note: "电动玩具应归入 9503，与现编码不符",
     result: { type: "fail", text: "申报编码 8543709990（其他电气设备）与商品实际用途不符：电动玩具应优先归入品目 9503（玩具），请按推荐编码调整。" },
@@ -437,7 +468,7 @@ const items = [
     no: 5, declaredCode: "3926909090",
     name: "汽车烟雾剂",
     spec: "0|0|汽车烟雾剂|石油醚及推进剂|气雾罐装|无品牌|无货号",
-    factors: [["用途","汽车清洁养护"],["成分","石油醚及推进剂"],["包装","气雾罐装"],["品牌","无品牌"],["货号","无货号"]],
+    slots: ["品名", "成分", "包装", "品牌", "货号"],
     price: "7,380.00", status: "fail",
     note: "塑料制品编码与气雾剂商品不符，存在危险品瞒报风险",
     result: { type: "fail", text: "申报编码 3926909090（其他塑料制品）仅描述包装容器，未反映商品实质：烟雾剂为化学品制剂且含易燃成分，按塑料制品申报存在危险品瞒报风险，需调整并补充 MSDS。" },
@@ -450,7 +481,7 @@ const items = [
     no: 6, declaredCode: "7326909000",
     name: "钢铁制收纳箱",
     spec: "0|0|收纳箱|钢铁制|表面喷塑|40×30×25cm|无品牌|无货号",
-    factors: [["用途","家用储物"],["材质","钢铁制"],["表面处理","喷塑"],["规格","40×30×25cm"],["品牌","无品牌"],["货号","无货号"]],
+    slots: ["品名", "材质", "表面处理", "规格", "品牌", "货号"],
     price: "13,800.00", status: "warn",
     note: "需确认是否归入家具类目 9403",
     result: { type: "warn", text: "申报编码 7326909000（其他钢铁制品）与「家用收纳家具」存在归类交叉：落地式承重储物家具应归入 9403；便携式储物盒可维持现编码。" },
@@ -463,7 +494,7 @@ const items = [
     no: 7, declaredCode: "4019909900",
     name: "不锈钢铲/刀",
     spec: "0|0|铲/刀|不锈钢|木柄|园艺用|无品牌|无型号",
-    factors: [["用途","园艺用"],["材质","不锈钢"],["柄材质","木"],["品牌","无品牌"],["型号","无型号"]],
+    slots: ["品名", "材质", "柄材质", "用途", "品牌", "型号"],
     price: "5,580.00", status: "fail",
     note: "橡胶制品编码明显错误，建议更正申报",
     result: { type: "fail", text: "申报编码 4019909900（其他硫化橡胶制品）与商品材质完全不符：该商品为不锈钢制园艺工具，属金属手工工具范畴。当前归类将导致税率与监管条件错误，建议按以下推荐编码更正申报。" },
@@ -484,9 +515,92 @@ items.forEach(it => {
 
 let currentIdx = 6;
 let lastVerify = "2026-10-22 14:32";
+let dirty = false;          // 核验后商品信息又被编辑过
+const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 function nowStamp() {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// ============ 规格型号解析：把 spec 对齐到申报要素槽位 ============
+// 结构：品牌类型|出口享惠情况|品名|申报要素…|品牌|型号(货号)
+// 因此：第 3 段=品名，倒数第 2 段=品牌，最后 1 段=型号/货号，中间段=各归类要素
+function parseSpec(it) {
+  const slots = it.slots || [];
+  const raw = (it.spec || "").trim();
+  const parts = raw ? raw.split("|").map(s => s.trim()) : [];
+  const vals = new Array(slots.length).fill("");
+  if (parts.length) {
+    vals[0] = parts[2] || "";
+    const midSlots = slots.slice(1, Math.max(1, slots.length - 2));
+    const midVals = parts.slice(3, Math.max(3, parts.length - 2));
+    midSlots.forEach((n, k) => { vals[k + 1] = midVals[k] || ""; });
+    if (slots.length >= 2) {
+      vals[slots.length - 2] = parts[parts.length - 2] || "";
+      vals[slots.length - 1] = parts[parts.length - 1] || "";
+    }
+  }
+  const missing = [];
+  for (let k = 1; k < slots.length; k++) if (!vals[k]) missing.push(slots[k]);
+  const factors = [];
+  for (let k = 1; k < slots.length; k++) if (vals[k]) factors.push([slots[k], vals[k]]);
+  return { vals, missing, factors, empty: !raw };
+}
+
+// 完整性结论：'' 表示完整；否则返回缺失说明
+function specIssueOf(it) {
+  const r = parseSpec(it);
+  if (r.empty) return "规格型号未填写";
+  if (!it.slots || !it.slots.length) return "";
+  if (!r.missing.length) return "";
+  return "缺少" + r.missing.map(n => `【${n}】`).join("");
+}
+
+// 由填写内容实时推导「要素缺失型」商品的核验结论（模拟 AI 重跑）
+function syncDynamic() {
+  items.forEach(it => {
+    if (!it.dynamicIssue) return;
+    const issue = specIssueOf(it);
+    if (issue) {
+      it.status = "warn";
+      it.note = issue;
+      it.result = { type: "warn", text: `申报编码 ${it.declaredCode} 方向正确，但规格型号${issue}，该要素是归类关键依据，建议补充后重新核验。` };
+      it.recs = it.recsWhenIssue || [];
+    } else {
+      it.status = "pass";
+      it.note = "编码与申报要素匹配";
+      it.result = { type: "pass", text: `申报编码 ${it.declaredCode} 与商品名称、规格型号中的申报要素匹配，无需调整。` };
+      it.recs = [];
+    }
+    if (it.adoptedIdx === null) { it.originStatus = it.status; it.originNote = it.note; }
+  });
+}
+
+// 首页填写状态标签
+function refreshFillChip() {
+  const bad = items.filter(i => specIssueOf(i));
+  const el = $("fillChip");
+  if (bad.length) {
+    el.className = "fill-chip bad";
+    el.textContent = `⚠ ${bad.length} 项商品信息待补充`;
+  } else {
+    el.className = "fill-chip";
+    el.textContent = "✔ 信息填写完整";
+  }
+}
+
+// 编辑单元格：只更新数据与状态标签，不重建表格（避免光标丢失）
+function onEdit(i, field, el) {
+  items[i][field] = el.textContent.replace(/\u00a0/g, " ").trim();
+  if (field === "spec") {
+    el.classList.toggle("empty-spec", !items[i].spec);
+    const fe = $("feCell" + i);
+    if (fe) fe.innerHTML = feCell(items[i]);   // 申报要素列实时刷新
+  }
+  if (verified) dirty = true;
+  syncDynamic();
+  refreshFillChip();
 }
 
 // ============ 工具 ============
@@ -501,10 +615,12 @@ const stText = { pass: "通过", warn: "疑点", fail: "不通过", fixed: "已�
 const stClass = { pass: "st-pass", warn: "st-warn", fail: "st-fail", fixed: "st-fixed" };
 const adoptedCount = () => items.filter(i => i.adoptedIdx !== null).length;
 
-// ============ 渲染：原始表单 ============
+// ============ 渲染：原始表单（可编辑） ============
 function renderForm() {
   $("formTbody").innerHTML = items.map((it, i) => {
-    const hasIssue = it.adoptedIdx === null && !it.synced && it.status !== "pass";
+    // AI 检出问题的标记：仅在完成过核验、且该商品当前仍有未处理问题时显示
+    const hasIssue = verified && it.adoptedIdx === null && !it.synced && it.status !== "pass";
+    const emptySpec = !(it.spec || "").trim();
     return `
     <tr>
       <td>${it.no}</td>
@@ -516,12 +632,25 @@ function renderForm() {
         ${hasIssue ? `<span class="issue-icon" title="AI 核验发现该商品编码存在问题，点击查看" onclick="openDrawer();selectItem(${i})">!</span>` : ""}
       </td>
       <td>
-        <div class="g-name">${it.name}</div>
-        <div class="g-spec">${it.spec || '<span class="spec-empty">规格型号未填写</span>'}</div>
+        <div class="g-name editable" contenteditable="true" data-ph="商品名称未填写"
+             oninput="onEdit(${i},'name',this)">${esc(it.name)}</div>
+        <div class="g-spec editable ${emptySpec ? "empty-spec" : ""}" contenteditable="true" data-ph="规格型号未填写"
+             oninput="onEdit(${i},'spec',this)">${esc(it.spec)}</div>
       </td>
-      <td>${it.price}</td>
+      <td class="fe-cell" id="feCell${i}">${feCell(it)}</td>
     </tr>`;
   }).join("");
+}
+
+// 申报要素列：按税号申报要素模板逐项展示，缺失的标橙
+function feCell(it) {
+  const slots = (it.slots || []).slice(1);       // 品名不重复展示
+  if (!slots.length) return `<span class="fe-sep">—</span>`;
+  const pf = parseSpec(it);
+  return slots.map((n, k) => {
+    const miss = !pf.vals[k + 1];
+    return `<span class="fe ${miss ? "miss" : ""}" title="${miss ? "未填写" : "已填写"}">${n}</span>`;
+  }).join(`<span class="fe-sep">、</span>`);
 }
 
 // ============ 渲染：抽屉 ============
@@ -550,8 +679,8 @@ function renderTable() {
       <td>${it.no}</td>
       <td class="code-mono">${adopted ? '<span class="mark-fixed">[正]</span>' : ""}${it.effCode}</td>
       <td>
-        <div>${it.name}</div>
-        <div class="spec-line">${it.spec || '<span class="spec-empty">规格型号未填写</span>'}</div>
+        <div>${esc(it.name)}</div>
+        <div class="spec-line">${it.spec ? esc(it.spec) : '<span class="spec-empty">规格型号未填写</span>'}</div>
       </td>
       <td><span class="status-tag ${stClass[adopted ? "fixed" : it.status]}">${stText[adopted ? "fixed" : it.status]}</span></td>
       <td style="color:var(--text-3);font-size:11.5px">${it.note}</td>
@@ -562,11 +691,12 @@ function renderTable() {
 function renderDetail() {
   const it = items[currentIdx];
   const adopted = it.adoptedIdx !== null;
-  // 归类要素：AI 抽取的「要素名 + 要素值」，与规格型号申报要素对应
-  const kwTags = it.factors.length
-    ? it.factors.map(([k, v]) =>
-        `<span class="kw"><span class="k">${k}</span><span class="v">${v}</span></span>`).join("")
-    : `<span style="font-size:12px;color:var(--text-3)">规格型号未填写，无法抽取归类要素</span>`;
+  // 归类要素：从当前规格型号按申报要素槽位解析，与首页填写内容实时一致
+  const pf = parseSpec(it);
+  const kwTags = pf.factors.length
+    ? pf.factors.map(([k, v]) =>
+        `<span class="kw"><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`).join("")
+    : `<span style="font-size:12px;color:var(--text-3)">${pf.empty ? "规格型号未填写，无法抽取归类要素" : "规格型号申报要素未填写，无法抽取归类要素"}</span>`;
 
   let recHtml;
   if (!it.recs.length) {
@@ -638,7 +768,10 @@ function renderFooter() {
   const tip = $("footerTip");
   const btns = $("footerBtns");
   if (view === "confirm") {
-    tip.textContent = `共 ${items.length} 项商品待核验，确认后开始 AI 核验`;
+    const bad = items.filter(i => specIssueOf(i)).length;
+    tip.textContent = bad
+      ? `${bad} 项商品信息待补充，补充后核验更准确`
+      : `共 ${items.length} 项商品信息已完整，可开始核验`;
     btns.innerHTML = `
       <button class="btn" onclick="closeDrawer()">返回补充</button>
       <button class="btn primary" onclick="startVerify()">开始核验（${items.length}）</button>`;
@@ -675,14 +808,14 @@ function undoAdopt() {
   const before = it.effCode;
   it.adoptedIdx = null;
   it.effCode = it.declaredCode;
-  it.status = it.originStatus;
-  it.note = it.originNote;
   it.synced = false;
+  syncDynamic();
+  if (it.adoptedIdx === null) { it.status = it.originStatus; it.note = it.originNote; }
   renderAll(); renderForm();
   toast(`第 ${it.no} 项：${before} → ${it.effCode}`);
 }
 
-// 重新核验：回到确认面板，重新确认待核验商品范围
+// 重新核验：回到确认面板，按首页最新填写内容重新确认
 function reverify() { setView("confirm"); }
 
 // 保存/提交：把已修正的编码写回原始表单
@@ -705,13 +838,15 @@ function submitCodes() {
 function closeDrawer() {
   $("drawer").classList.add("hide");
   $("mask").classList.add("hide");
-  $("reopenBtn").classList.add("show");
 }
+// 打开抽屉：按首页当前填写内容判定；信息变更过就回到确认面板重新确认
 function openDrawer() {
+  syncDynamic();
+  renderForm();
+  refreshFillChip();
   $("drawer").classList.remove("hide");
   $("mask").classList.remove("hide");
-  $("reopenBtn").classList.remove("show");
-  setView(verified ? "result" : "confirm");
+  setView(verified && !dirty ? "result" : "confirm");
 }
 
 // ============ 视图切换：确认 → 审核中 → 结果 ============
@@ -734,9 +869,12 @@ function setView(v) {
 
 // ---- 1. 审核前确认：确认待核验商品范围 + 信息完整性预检 ----
 function renderConfirm() {
-  const bad = items.filter(i => i.specIssue);
+  const bad = items.map(it => [it, specIssueOf(it)]).filter(([, s]) => s);
   $("sumTotal").textContent = items.length;
   $("confirmPanel").innerHTML = `
+    ${verified && dirty ? `<div class="dirty-hint">
+      <span>ⓘ</span><span>商品信息已变更，本次核验将按首页当前填写内容重新判定。</span>
+    </div>` : ""}
     <div class="intro">
       即将核验以下商品的申报编码及要素，请确认商品信息已填写完整
     </div>
@@ -745,24 +883,27 @@ function renderConfirm() {
         <colgroup><col style="width:44px"><col style="width:112px"><col><col style="width:88px"></colgroup>
         <thead><tr><th>序号</th><th>商品编号</th><th>商品名称、规格型号</th><th>信息完整性</th></tr></thead>
         <tbody>
-          ${items.map(it => `
+          ${items.map(it => {
+            const issue = specIssueOf(it);
+            return `
             <tr>
               <td>${it.no}</td>
               <td class="code-mono">${it.effCode}</td>
               <td>
-                <div>${it.name}</div>
-                <div class="spec-line">${it.spec || '<span class="spec-empty">规格型号未填写</span>'}</div>
+                <div>${esc(it.name)}</div>
+                <div class="spec-line">${it.spec ? esc(it.spec) : '<span class="spec-empty">规格型号未填写</span>'}</div>
               </td>
-              <td>${it.specIssue
+              <td>${issue
                 ? `<span class="cf-bad">⚠ 待补充</span>`
                 : `<span class="cf-ok">✔ 完整</span>`}</td>
-            </tr>`).join("")}
+            </tr>`;
+          }).join("")}
         </tbody>
       </table>
     </div>
     ${bad.length ? `<div class="cf-warn">
       <span>⚠</span>
-      <span>有 ${bad.length} 项商品信息不完整：${bad.map(i => i.no + "号 " + i.specIssue).join("；")}。补充后核验结果更准确，也可直接继续核验。</span>
+      <span>有 ${bad.length} 项商品信息不完整：${bad.map(([i, s]) => i.no + "号 " + s).join("；")}。补充后核验结果更准确，也可直接继续核验。</span>
     </div>` : ""}
   `;
 }
@@ -793,6 +934,7 @@ function renderLoading(doneCount, runningIdx) {
 }
 
 function startVerify() {
+  syncDynamic();            // 按首页当前填写内容重新判定（要素缺失型商品结论随之变化）
   setView("loading");
   let i = 0;
   renderLoading(0, 0);
@@ -806,6 +948,8 @@ function startVerify() {
         lastVerify = nowStamp();
         $("lastVerify").textContent = lastVerify;
         verified = true;
+        dirty = false;
+        renderForm();          // 首页刷新 AI 问题标记
         setView("result");
         const p = items.filter(x => x.adoptedIdx === null && x.status === "pass").length;
         const w = items.filter(x => x.adoptedIdx === null && x.status === "warn").length;
@@ -824,7 +968,9 @@ document.addEventListener("click", e => {
   if (ic) ic.classList.toggle("open");
 });
 
+syncDynamic();
 renderForm();
+refreshFillChip();
 setView("confirm");
 </script>
 </body>
