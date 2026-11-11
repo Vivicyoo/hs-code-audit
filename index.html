@@ -732,7 +732,7 @@ function renderDetail() {
   const resultCls = adopted ? "pass" : it.result.type;
   const resultIcon = adopted ? "✔" : (it.result.type === "fail" ? "✖" : it.result.type === "warn" ? "⚠" : "✔");
   const resultText = adopted
-    ? `已采纳推荐编码 ${it.effCode}，核验通过。点击「保存 / 提交」后，该编码将回写至报关单商品明细。`
+    ? `已采纳推荐编码 ${it.effCode}，核验通过。点击「覆盖保存」后，该编码将回写至报关单商品明细。`
     : it.result.text;
 
   $("detailBox").innerHTML = `
@@ -780,7 +780,7 @@ function renderFooter() {
     btns.innerHTML = `<button class="btn primary" disabled><span class="spin" style="display:inline-block;vertical-align:-1px;margin-right:6px"></span>核验中…</button>`;
   } else {
     tip.textContent = n ? `已修正 ${n} 项待写入报关单商品明细` : "AI 核验结果仅供参考，最终以海关审定为准";
-    btns.innerHTML = `<button class="btn primary" onclick="submitCodes()" ${n ? "" : "disabled"}>${n ? `保存 / 提交（${n}）` : "保存 / 提交"}</button>`;
+    btns.innerHTML = `<button class="btn primary" onclick="submitCodes()" ${n ? "" : "disabled"}>${n ? `覆盖保存（${n}）` : "覆盖保存"}</button>`;
   }
 }
 
@@ -796,7 +796,7 @@ function adopt(ri) {
   const before = it.effCode;                 // 变更前的编码（首次采纳为原始申报编码）
   it.adoptedIdx = ri;
   it.effCode = it.recs[ri].code;
-  it.note = `已采纳 AI 推荐编码 ${it.recs[ri].code}，待保存提交`;
+  it.note = `已采纳 AI 推荐编码 ${it.recs[ri].code}，待覆盖保存`;
   renderAll();
   toast(`第 ${it.no} 项：${before} → ${it.effCode}`);
 }
@@ -818,7 +818,7 @@ function undoAdopt() {
 // 重新核验：回到确认面板，按首页最新填写内容重新确认
 function reverify() { setView("confirm"); }
 
-// 保存/提交：把已修正的编码写回原始表单
+// 覆盖保存：把已修正的编码写回原始表单
 function submitCodes() {
   const changed = items.filter(i => i.adoptedIdx !== null);
   if (!changed.length) { toast("当前没有已修正的商品编码"); return; }
