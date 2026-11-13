@@ -318,7 +318,7 @@
 <!-- ===== 原始报关单草稿 ===== -->
 <div class="page">
   <div class="topbar">
-    <span class="logo">中国制造 · 外贸综合服务平台</span>
+    <span class="logo">中国大集 · 外贸综合服务平台</span>
     <span>通关事务 · 报关申报</span>
     <span>3029市场采购-4717324&amp;613675000001</span>
   </div>
@@ -442,10 +442,9 @@ const items = [
     name: "塑料面运动鞋靴",
     spec: "0|0|塑料面运动鞋靴|运动鞋|无品牌|无货号",
     slots: ["品名", "款式", "类别（男士）", "成分含量", "品牌", "货号"],
-    dynamicIssue: true,          // 结论由「规格型号要素是否填全」实时决定
-    price: "21,120.00", status: "warn",
-    note: "",
-    result: { type: "warn", text: "" },
+    price: "21,120.00", status: "pass",
+    note: "编码与申报要素匹配",
+    result: { type: "pass", text: "申报编码 6402992000 与商品名称、规格型号中的申报要素（橡塑制鞋面、运动鞋靴）匹配，无需调整。" },
     recsWhenIssue: [
       { code: "6402992090", name: "其他橡塑底运动鞋靴", match: "mid", reason: "补充鞋面材质构成后可维持", desc: "补充鞋面材质构成（如：鞋面 100% 聚氯乙烯）后可维持该编码。", source: "《规范申报目录》6402" }
     ],
@@ -511,6 +510,8 @@ items.forEach(it => {
   it.originStatus = it.status;
   it.originNote = it.note;
   it.synced = false;
+  // 基线结论：信息填写完整时的原始判定，供完整性联动时回退/降级使用
+  it.base = { status: it.status, note: it.note, result: it.result, recs: it.recs };
 });
 
 let currentIdx = 6;
@@ -550,6 +551,7 @@ function parseSpec(it) {
 
 // 完整性结论：'' 表示完整；否则返回缺失说明
 function specIssueOf(it) {
+  if (!(it.name || "").trim()) return "商品名称未填写";
   const r = parseSpec(it);
   if (r.empty) return "规格型号未填写";
   if (!it.slots || !it.slots.length) return "";
@@ -557,22 +559,32 @@ function specIssueOf(it) {
   return "缺少" + r.missing.map(n => `【${n}】`).join("");
 }
 
-// 由填写内容实时推导「要素缺失型」商品的核验结论（模拟 AI 重跑）
+// 由当前填写内容实时推导核验结论：信息不完整的商品，结论不得为「通过」
 function syncDynamic() {
   items.forEach(it => {
-    if (!it.dynamicIssue) return;
+    const b = it.base || (it.base = { status: it.status, note: it.note, result: it.result, recs: it.recs });
     const issue = specIssueOf(it);
+    let status = b.status, note = b.note, result = b.result, recs = b.recs;
+
     if (issue) {
-      it.status = "warn";
-      it.note = issue;
-      it.result = { type: "warn", text: `申报编码 ${it.declaredCode} 方向正确，但规格型号${issue}，该要素是归类关键依据，建议补充后重新核验。` };
-      it.recs = it.recsWhenIssue || [];
-    } else {
-      it.status = "pass";
-      it.note = "编码与申报要素匹配";
-      it.result = { type: "pass", text: `申报编码 ${it.declaredCode} 与商品名称、规格型号中的申报要素匹配，无需调整。` };
-      it.recs = [];
+      const miss = `规格型号${issue}`;
+      if (status === "pass") {
+        // 原本通过的商品：缺要素就无法完成比对，降级为疑点
+        status = "warn";
+        note = issue;
+        result = { type: "warn", text: `申报编码 ${it.declaredCode} 与商品名称匹配，但${miss}，缺少归类判定依据，无法完成要素比对，请补充后重新核验。` };
+      } else {
+        // 原本就有疑点/不通过：保留原判定，补充说明要素缺失
+        note = `${issue}；${b.note}`;
+        result = { type: b.result.type, text: `${b.result.text}（另：${miss}，建议补充后重新核验。）` };
+      }
+      if (it.recsWhenIssue) recs = it.recsWhenIssue;
     }
+
+    it.status = status;
+    it.note = note;
+    it.result = result;
+    it.recs = recs;
     if (it.adoptedIdx === null) { it.originStatus = it.status; it.originNote = it.note; }
   });
 }
