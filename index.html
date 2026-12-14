@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI 编码审核 · 抽屉页</title>
+<title>AI 审核 · 抽屉页</title>
 <style>
   :root {
     --primary: #2b5ce0; --primary-light: #eaf0fd;
@@ -372,7 +372,7 @@
   .risk-reason .rng { color: var(--primary); font-weight: 600; }
   .risk-src { font-size: 11px; color: var(--text-3); padding: 8px 12px; background: #fafbfc; line-height: 1.65; }
   .risk-mini { font-size: 10.5px; margin-top: 3px; white-space: nowrap; color: var(--orange); }
-  /* 主要说明列：统一「价重需关注」标签 + 具体关注项，一眼看到要关注什么 */
+  /* 主要说明列：统一「需关注」标签 + 内容维度 chips，一眼看到要关注什么 */
   .risk-focus { margin-top: 5px; font-size: 11px; line-height: 1.5; color: var(--orange); }
   .risk-focus .rf-tag {
     display: inline-block; padding: 0 5px; margin-right: 5px; border-radius: 3px;
@@ -395,6 +395,21 @@
   .risk-actions .t { font-size: 12px; font-weight: 600; color: var(--text-1); margin-bottom: 5px; }
   .risk-actions ol { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.9; color: #7a5a12; }
   .risk-src .s-t { font-weight: 600; color: var(--text-2); }
+  /* ===== 统一「需关注」分类：类型只有一种，XX 为可扩展的内容维度标签 ===== */
+  .fc-chip {
+    display: inline-block; padding: 0 5px; margin: 2px 4px 0 0; border-radius: 3px;
+    font-size: 10.5px; line-height: 17px; white-space: nowrap;
+    background: var(--orange-bg); color: var(--orange); font-weight: 600;
+  }
+  .fc-sum { font-size: 11px; color: var(--text-2); margin-top: 3px; line-height: 1.5; }
+  .focus-list { display: flex; flex-direction: column; gap: 8px; }
+  .focus-item { border: 1px solid var(--border); border-left: 3px solid var(--orange); border-radius: 5px; padding: 9px 11px; }
+  .fc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12.5px; color: var(--text-1); }
+  .fc-dim { flex: none; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 3px; background: var(--orange-bg); color: var(--orange); }
+  .fc-trigger { font-size: 11.5px; line-height: 1.6; color: var(--text-3); margin-bottom: 2px; }
+  .fc-detail { font-size: 12px; line-height: 1.75; color: var(--text-2); }
+  .fc-action { font-size: 12px; line-height: 1.75; color: #7a5a12; margin-top: 4px; }
+  .focus-empty { font-size: 12px; color: var(--text-3); padding: 6px 0; }
 </style>
 </head>
 <body>
@@ -446,7 +461,7 @@
 <div class="drawer hide" id="drawer">
   <div class="d-header">
     <div>
-      <div class="d-title">AI 编码审核</div>
+      <div class="d-title">AI 审核</div>
       <div class="d-sub">报关单号 3029市场采购-4717324 · 共 <span id="sumTotal">0</span> 项商品<span id="lastVerifyWrap"> · 最近核验 <span id="lastVerify">2026-10-22 14:32</span></span></div>
     </div>
     <div class="header-actions">
@@ -794,7 +809,7 @@ function renderRisk(it) {
   const k = riskOf(it);
   if (!k) return "";
   const { d, r } = k;
-  const lvText = k.level === "ok" ? "未见异常" : "需关注";
+  const lvText = k.level === "ok" ? "未见异常" : focusTypeText;
   const concl = k.concl;   // 由异常维度拼出，明确点名是哪一项偏离
 
   return `
@@ -838,10 +853,101 @@ function renderRisk(it) {
     </div>`;
 }
 
-// 价重风险只有「需关注」一种类型；具体关注哪一项放在解释说明里，不再分多套类型标签
-const riskTypeText = "价重需关注";
+// ============ 统一「需关注」分类体系 ============
+// 类型只有「需关注」一种；XX = 关注内容的维度标签，可扩展。
+// 行业依据：海关总署公告 2026 年第 167 号（报关企业合理审查义务：品名、数(重)量、规格型号、
+// 商品编号与监管类别名称、商品价格的逻辑关系；要求「单单相符、单证相符」），
+// 叠加《规范申报目录》申报要素退单口径、系统退单/布控查验/改单处罚的常见原因分类。
+const focusTypeText = "需关注";
+const FOCUS_DIMS = {
+  elements:    { label: "申报要素",     desc: "按《规范申报目录》核对归类要素、价格要素与其他要素的完整性" },
+  priceWeight: { label: "价重",         desc: "申报价格、单位货值与货重比是否落入合理区间" },
+  dangerous:   { label: "危险品与监管", desc: "危险化学品/危险货物、锂电池、MSDS、危包证与运输鉴定" },
+  license:     { label: "监管证件",     desc: "出口许可、两用物项、检验检疫与证货相符" },
+  ip:          { label: "知识产权",     desc: "品牌授权链、海关备案权利与唛头标识" },
+  origin:      { label: "原产地与享惠", desc: "原产地证、区域价值成分与目的国享惠" },
+  docs:        { label: "单证一致",     desc: "报关单与发票、箱单、合同、提单、舱单单单相符" },
+  control:     { label: "出口管制",     desc: "两用物项技术参数、最终用户/用途与目的地" },
+  subject:     { label: "主体与贸易模式", desc: "收发货人、境内货源地、1039 市场采购与三方贸易逻辑" }
+};
 function riskFocusShort(rk) { return rk && rk.abnormal.length ? rk.abnormal.join("、") + "异常" : ""; }
 function riskFocusLong(rk)  { return rk && rk.abnormal.length ? rk.abnormal.map(x => x + "偏离常规区间").join("、") : ""; }
+
+// 敏感成分/属性关键词 →「危险品与监管」关注项（由规格型号与申报要素抽取，非手填）
+const HAZARD_RULES = [
+  {
+    match: /锂电池|电池驱动/,
+    title: "含锂电池，需核对危险货物申报",
+    trigger: it => `规格型号含「${(it.spec || "").match(/锂电池|电池驱动/)[0]}」`,
+    detail: "锂离子电池属第 9 类危险货物（UN3480/3481）；出口需申请危险货物包装使用鉴定，并备 UN38.3、MSDS、货物运输条件鉴定报告。",
+    action: "确认电池装机方式；备妥 UN38.3、MSDS 与《使用鉴定结果单》后申报。"
+  },
+  {
+    match: /石油醚|推进剂|气雾罐/,
+    title: "含易燃推进剂的气雾剂，疑似危险化学品",
+    trigger: it => `规格型号含「${(it.spec || "").match(/石油醚|推进剂|气雾罐/)[0]}」`,
+    detail: "气雾剂通常按 UN1950 危险货物管理，含易燃成分须按危险化学品如实申报；按普通塑料制品申报存在危险品瞒报风险。",
+    action: "补充 MSDS 与危险特性分类鉴别报告，核对 UN 编号与危包证；更正归类后申报。"
+  }
+];
+
+// 已生效优惠贸易协定 / 优惠安排成员（示意口径，实际以 26 个协定清单为准）
+const FTA_DEST = ["日本", "韩国", "新加坡", "泰国", "越南", "马来西亚", "印度尼西亚",
+  "菲律宾", "澳大利亚", "新西兰", "智利", "瑞士", "秘鲁", "巴基斯坦", "柬埔寨"];
+
+// 维度规则表：由报关单字段与规格型号自动推导，新增维度只需加一条规则
+const FOCUS_RULES = [
+  {
+    dim: "docs",
+    test: it => /^40/.test(it.declaredCode) && /不锈钢|钢制|钢铁|木柄/.test(it.spec || ""),
+    title: "材质与税号章节不符，需核对单证一致",
+    trigger: it => `申报编码 ${it.declaredCode}（第 40 章）↔ 规格型号含金属 / 木质材质`,
+    detail: "编码与申报要素自相矛盾、品名模糊是人工审单退单与布控查验的高发触发点（《海关行政处罚实施条例》第十五条按影响对象分档处罚）。",
+    action: "对照合同、发票、箱单的材质描述，更正商品编号与规格型号后重新申报。"
+  },
+  {
+    dim: "control",
+    test: it => /^(84|85|90)/.test(it.declaredCode),
+    title: "84/85/90 章商品，需核对禁限管制识别码",
+    trigger: it => `申报编码 ${it.declaredCode} 属第 ${it.declaredCode.slice(0, 2)} 章`,
+    detail: "海关总署公告 2026 年第 40 号新增「禁限管制识别码」「禁限管制申报要素」（有条件必填），集中在第 84/85/90 章；备注栏须注明管制编码或「不属于出口管制物项」。",
+    action: "核对识别码与性能参数 / 最终用途 / 最终用户，备注栏按管制属性如实填写。"
+  },
+  {
+    dim: "origin",
+    test: it => FTA_DEST.includes((it.decl || {}).dest) && (it.spec || "").split("|")[1] !== "1",
+    title: "目的国属优惠协定成员，可享惠未申报",
+    trigger: it => `最终目的国 ${it.decl.dest} · 出口享惠情况代码 ${(it.spec || "").split("|")[1] || "空"}`,
+    detail: "出口享惠情况代码 1 表示在最终目的国享受优惠关税；报 0 会丢失可享权益，报 1 则须有区域优惠原产地证书或经核准出口商声明支撑。",
+    action: "核对目的国可适用的协定与最优税率，确认后补原产地证 / 声明并调整享惠代码。"
+  }
+];
+
+// 规则引擎：按维度生成该商品的关注项，新增维度只需在此加一条规则
+function focusOf(it) {
+  const list = [];
+  const issue = specIssueOf(it);
+  if (issue) list.push({ dim: "elements", title: issue,
+    trigger: () => `规格型号缺项：${issue}`,
+    detail: "按《规范申报目录》该税号的申报要素模板核对；要素漏填、成分比例不全、品牌类型与享惠代码错填，是系统退单与人工布控的高发原因。",
+    action: "补全规格型号中的申报要素后重新核验；成分需同时报成分与含量，规格与型号需分别填写。" });
+  const rk = riskOf(it);
+  if (rk && rk.level !== "ok") list.push({ dim: "priceWeight", title: riskFocusShort(rk),
+    trigger: () => `${rk.d.qty} ${rk.d.qtyUnit} · 净重 ${rk.d.netWeight}kg · 总价 ${f2(rk.d.totalPrice)} ${rk.d.currency}`,
+    detail: `单件 ${f2(rk.perWeight)}kg / ${rk.d.qtyUnit}、单价 ${f2(rk.unitPrice)} 元、单位货值 ${f2(rk.unitValue)} 元/kg；${riskFocusLong(rk)}。常规区间取自报关员经验 + 公开资料检索，海关价格参考库与风控参数不对外公布（完整推演见紧邻模块）。`,
+    action: rk.actions.join("") });
+  const hr = HAZARD_RULES.find(r => r.match.test(it.spec || ""));
+  if (hr) list.push({ dim: "dangerous", title: hr.title, trigger: hr.trigger(it), detail: hr.detail, action: hr.action });
+  FOCUS_RULES.filter(r => r.test(it)).forEach(r => list.push({
+    dim: r.dim, title: r.title, trigger: r.trigger(it), detail: r.detail, action: r.action }));
+  return list;
+}
+function focusCount() { return items.filter(it => focusOf(it).length).length; }
+function focusDimSummary() {
+  const c = {};
+  items.forEach(it => focusOf(it).forEach(f => { c[f.dim] = (c[f.dim] || 0) + 1; }));
+  return c;
+}
 
 // ============ 首页「AI 审核」按钮：异步发起 → 审核中 → 完成角标 ============
 let auditState = "idle";    // idle / running / done / dirty
@@ -852,8 +958,7 @@ function issueCount() {
   if (!verified) return 0;
   return items.filter(it => {
     const codeIssue = it.adoptedIdx === null && !it.synced && it.status !== "pass";
-    const rk = riskOf(it);
-    return codeIssue || (rk && rk.level !== "ok");
+    return codeIssue || focusOf(it).length > 0;
   }).length;
 }
 function renderAuditBtn() {
@@ -870,13 +975,13 @@ function renderAuditBtn() {
   el.disabled = false;
   const n = issueCount();
   const codeN = verified ? items.filter(it => it.adoptedIdx === null && !it.synced && it.status !== "pass").length : 0;
-  const riskN = verified ? items.filter(it => ((riskOf(it) || {}).level || "ok") !== "ok").length : 0;
+  const focusN = verified ? focusCount() : 0;
   const badge = auditState === "done"
     ? `<span class="audit-badge">${n}</span>`
     : auditState === "dirty" ? `<span class="audit-badge stale">!</span>` : "";
   const dot = auditState === "done" && auditUnread ? `<span class="audit-dot"></span>` : "";
   el.title = auditState === "done"
-    ? `AI 审核完成：${n} 项商品需处理（编码问题 ${codeN} 项、价重需关注 ${riskN} 项），点击查看结果`
+    ? `AI 审核完成：${n} 项商品需处理（编码问题 ${codeN} 项、需关注 ${focusN} 项），点击查看结果`
     : auditState === "dirty" ? "商品信息已变更，审核结果可能过期，点击重新核验" : "点击发起 AI 审核";
   el.innerHTML = `AI 审核${badge}${dot}`;
 }
@@ -943,8 +1048,8 @@ function renderForm() {
   $("formTbody").innerHTML = items.map((it, i) => {
     // AI 检出问题的标记：仅在完成过核验、且该商品当前仍有未处理问题时显示
     const hasIssue = verified && it.adoptedIdx === null && !it.synced && it.status !== "pass";
-    const rk = riskOf(it);
-    const hasRisk = verified && rk && rk.level !== "ok";
+    const fl = focusOf(it);
+    const hasRisk = verified && fl.length > 0;
     const emptySpec = !(it.spec || "").trim();
     return `
     <tr>
@@ -955,7 +1060,7 @@ function renderForm() {
           <span class="code-mono">${it.effCode}</span>
         </span>
         ${hasIssue ? `<span class="issue-icon" title="AI 核验发现该商品编码存在问题，点击查看" onclick="openDrawer();selectItem(${i})">!</span>` : ""}
-        ${hasRisk ? `<span class="risk-icon" title="AI 预判该商品${riskTypeText}：${riskFocusShort(rk)}，点击查看" onclick="openDrawer();selectItem(${i})">⚑</span>` : ""}
+        ${hasRisk ? `<span class="risk-icon" title="AI 检出需关注项：${fl.map(f => FOCUS_DIMS[f.dim].label).join("、")}，点击查看" onclick="openDrawer();selectItem(${i})">⚑</span>` : ""}
       </td>
       <td>
         <div class="g-name editable" contenteditable="true" data-ph="商品名称未填写"
@@ -987,8 +1092,9 @@ function renderStat() {
     warn: items.filter(i => i.adoptedIdx === null && i.status === "warn").length,
     fail: items.filter(i => i.adoptedIdx === null && i.status === "fail").length,
     fixed: adoptedCount(),
-    riskNeed: items.filter(i => ["high", "mid"].includes((riskOf(i) || {}).level)).length
+    focusNeed: focusCount()
   };
+  const dimTip = Object.entries(focusDimSummary()).map(([k, v]) => FOCUS_DIMS[k].label + " " + v).join(" · ");
   $("sumTotal").textContent = c.total;
   $("statBar").innerHTML =
     `<span class="chip">共 ${c.total} 项商品</span>
@@ -996,13 +1102,13 @@ function renderStat() {
      <span class="chip o">⚠ 疑点 ${c.warn}</span>
      <span class="chip r">✖ 不通过 ${c.fail}</span>
      <span class="chip b">▣ 已修正 ${c.fixed}</span>` +
-    (c.riskNeed ? `<span class="chip o" title="货重比 / 价格比偏离常规区间，需核实并备妥说明资料；具体关注项见「主要说明」列">⚑ 价重需关注 ${c.riskNeed}</span>` : "");
+    (c.focusNeed ? `<span class="chip o" title="关注内容分布：${dimTip}；具体关注项见「主要说明」列">⚑ ${focusTypeText} ${c.focusNeed}</span>` : "");
 }
 
 function renderTable() {
   $("itemTbody").innerHTML = items.map((it, i) => {
     const adopted = it.adoptedIdx !== null;
-    const rk = riskOf(it);
+    const fl = focusOf(it);
     return `
     <tr class="item ${i === currentIdx ? "active" : ""}" onclick="selectItem(${i})">
       <td>${it.no}</td>
@@ -1012,12 +1118,31 @@ function renderTable() {
         <div class="spec-line">${it.spec ? esc(it.spec) : '<span class="spec-empty">规格型号未填写</span>'}</div>
       </td>
       <td><span class="status-tag ${stClass[adopted ? "fixed" : it.status]}">${stText[adopted ? "fixed" : it.status]}</span>
-        ${rk && rk.level !== "ok" ? `<div class="risk-mini">⚑ ${riskTypeText}</div>` : ""}</td>
+        ${fl.length ? `<div class="risk-mini">⚑ ${focusTypeText}</div>` : ""}</td>
       <td style="color:var(--text-3);font-size:11.5px">${it.note}
-        ${rk && rk.level !== "ok" ? `<div class="risk-focus" title="${riskFocusLong(rk)}，需核实并备妥说明资料"><span class="rf-tag">⚑ ${riskTypeText}</span>${riskFocusShort(rk)}</div>` : ""}
+        ${fl.length ? `<div class="risk-focus" title="${fl.map(f => FOCUS_DIMS[f.dim].label + "：" + f.title).join("；")}">
+          <span class="rf-tag">⚑ ${focusTypeText}</span>${fl.map(f => `<span class="fc-chip">${FOCUS_DIMS[f.dim].label}</span>`).join("")}
+          <div class="fc-sum">${fl.map(f => f.title).join("；")}</div>
+        </div>` : ""}
       </td>
     </tr>`;
   }).join("");
+}
+
+// 详情区「需关注项」清单：统一类型 + 内容维度标签 + 依据 + 建议动作
+function renderFocus(it) {
+  const fl = focusOf(it);
+  return `<div class="sec-title">需关注项
+      <span class="info-icon" tabindex="0" data-tip="AI 审核统一输出「需关注」一类提示，标签标明具体关注的内容维度；维度可按监管要求扩展">?</span>
+    </div>
+    ${fl.length ? `<div class="focus-list">${fl.map(f => `
+      <div class="focus-item">
+        <div class="fc-head"><span class="fc-dim">${FOCUS_DIMS[f.dim].label}</span><b>${f.title}</b></div>
+        <div class="fc-trigger">触发：${typeof f.trigger === "function" ? f.trigger(it) : (f.trigger || "")}</div>
+        <div class="fc-detail">依据：${f.detail}</div>
+        <div class="fc-action">建议：${f.action}</div>
+      </div>`).join("")}</div>`
+    : `<div class="focus-empty">本次未检出需关注项。</div>`}`;
 }
 
 function renderDetail() {
@@ -1092,6 +1217,8 @@ function renderDetail() {
     </div>
 
     ${recHtml}
+
+    ${renderFocus(it)}
 
     ${renderRisk(it)}
   `;
@@ -1296,9 +1423,7 @@ function startVerify() {
         const w = items.filter(x => x.adoptedIdx === null && x.status === "warn").length;
         const f = items.filter(x => x.adoptedIdx === null && x.status === "fail").length;
         const fx = adoptedCount();
-        const rh = items.filter(x => (riskOf(x) || {}).level === "high").length;
-        const rm = items.filter(x => (riskOf(x) || {}).level === "mid").length;
-        toast(`核验完成：通过 ${p} · 疑点 ${w} · 不通过 ${f}${fx ? ` · 已修正 ${fx}` : ""}${rh || rm ? ` · 价重需关注 ${rh + rm}` : ""}`);
+        toast(`核验完成：通过 ${p} · 疑点 ${w} · 不通过 ${f}${fx ? ` · 已修正 ${fx}` : ""}${focusCount() ? ` · 需关注 ${focusCount()}` : ""}`);
       }, 500);
     }
   }, 420);
