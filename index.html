@@ -73,6 +73,14 @@
     cursor: pointer; vertical-align: middle; flex: none;
   }
   .issue-icon:hover { background: #c01c1c; }
+  /* 价重风险标记（首页）：琥珀色旗标，与红色编码问题标记区分 */
+  .risk-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%; margin-left: 6px;
+    background: #fff3e0; color: var(--orange); border: 1px solid #f0c98a;
+    font-size: 11px; cursor: pointer; vertical-align: middle; flex: none;
+  }
+  .risk-icon:hover { background: #ffe6c2; }
 
   /* ===== 抽屉 ===== */
   .mask { position: fixed; inset: 0; background: rgba(0,0,0,.32); z-index: 10; transition: opacity .25s; }
@@ -285,6 +293,24 @@
     box-shadow: 0 2px 8px rgba(43,92,224,.28);
   }
   .btn-audit:hover { background: #2149bd; }
+  .btn-audit { position: relative; }
+  .btn-audit.running, .btn-audit.running:hover { background: #7e98dd; cursor: progress; box-shadow: none; }
+  .btn-audit .spin {
+    width: 11px; height: 11px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.45); border-top-color: #fff;
+    animation: spin .7s linear infinite; flex: none;
+  }
+  .btn-audit .audit-badge {
+    position: absolute; top: -10px; right: -10px; min-width: 20px; height: 20px;
+    padding: 0 5px; border-radius: 10px; background: #ffe0b2; color: #a1590a;
+    font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.14);
+  }
+  .btn-audit .audit-badge.stale { background: #e9ebf0; color: #7a8296; }
+  .btn-audit .audit-dot {
+    position: absolute; right: -5px; bottom: -4px; width: 11px; height: 11px;
+    background: #f5177d; border: 2px solid #fff; border-radius: 50%;
+  }
   .fill-chip {
     font-size: 12px; font-weight: 400; padding: 3px 10px; border-radius: 12px;
     background: var(--green-bg); color: var(--green); white-space: nowrap;
@@ -311,6 +337,64 @@
     border: 1px solid #c3d2f8; background: var(--primary-light); color: #22409c;
     font-size: 12.5px; line-height: 1.6;
   }
+
+  /* ===== 申报价格 / 重量风险预判 ===== */
+  .risk-box { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .risk-head {
+    padding: 9px 12px; font-size: 12.5px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .risk-box.high .risk-head { background: var(--red-bg); color: #a82626; border-bottom: 1px solid #f3c6c6; }
+  .risk-box.mid  .risk-head { background: var(--orange-bg); color: #9a6200; border-bottom: 1px solid #f5d9a8; }
+  .risk-box.ok   .risk-head { background: var(--green-bg); color: #0e7c3e; border-bottom: 1px solid #bfe8cd; }
+  .risk-level { font-size: 11.5px; padding: 1px 8px; border-radius: 3px; background: #fff; margin-left: auto; }
+  .risk-data {
+    display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 10px 12px;
+    font-size: 12px; background: #fafbfc; border-bottom: 1px solid var(--border);
+  }
+  .risk-data .rd { display: flex; gap: 6px; }
+  .risk-data .k { color: var(--text-3); }
+  .risk-data .v { color: var(--text-1); font-weight: 500; }
+  .risk-sec { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .risk-sec:last-child { border-bottom: none; }
+  .risk-sec .t { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--text-1); }
+  .risk-calc { font-size: 12px; line-height: 1.95; color: var(--text-2); }
+  .risk-calc .ck { color: var(--green); font-weight: 700; margin-right: 6px; }
+  .risk-calc .num { font-family: "SF Mono", Menlo, Consolas, monospace; color: var(--text-1); font-weight: 600; }
+  .risk-concl { font-size: 12.5px; line-height: 1.7; padding: 10px 12px; font-weight: 600; }
+  .risk-box.high .risk-concl { background: #fff7f7; color: #a82626; }
+  .risk-box.mid  .risk-concl { background: #fffaf0; color: #9a6200; }
+  .risk-box.ok   .risk-concl { background: #f4fbf6; color: #0e7c3e; }
+  .risk-reason { font-size: 12px; line-height: 1.8; color: var(--text-2); }
+  .risk-reason p { margin-bottom: 8px; }
+  .risk-reason p:last-child { margin-bottom: 0; }
+  .risk-reason .rt { font-weight: 600; color: var(--text-1); }
+  .risk-reason .rng { color: var(--primary); font-weight: 600; }
+  .risk-src { font-size: 11px; color: var(--text-3); padding: 8px 12px; background: #fafbfc; line-height: 1.65; }
+  .risk-mini { font-size: 10.5px; margin-top: 3px; white-space: nowrap; color: var(--orange); }
+  /* 主要说明列：统一「价重需关注」标签 + 具体关注项，一眼看到要关注什么 */
+  .risk-focus { margin-top: 5px; font-size: 11px; line-height: 1.5; color: var(--orange); }
+  .risk-focus .rf-tag {
+    display: inline-block; padding: 0 5px; margin-right: 5px; border-radius: 3px;
+    background: var(--orange-bg); font-weight: 600; white-space: nowrap;
+  }
+  /* 逐项判定：参考区间 → 申报实算 → 判定 → 经验口径，四段对齐，避免「风险」标题下写正常结论 */
+  .risk-judge { display: flex; flex-direction: column; gap: 9px; }
+  .rj-item { border: 1px solid var(--border); border-radius: 5px; padding: 9px 11px; }
+  .rj-head { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--text-1); margin-bottom: 5px; }
+  .rj-no { width: 17px; height: 17px; border-radius: 3px; background: var(--primary-light); color: var(--primary); font-size: 11px; line-height: 17px; text-align: center; font-weight: 700; flex: none; }
+  .rj-tag { margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 3px; flex: none; }
+  .rj-tag.ok { background: var(--green-bg); color: var(--green); }
+  .rj-tag.mid { background: var(--orange-bg); color: var(--orange); }
+  .rj-tag.high { background: var(--red-bg); color: var(--red); }
+  .rj-line { display: flex; gap: 8px; font-size: 12px; line-height: 1.8; }
+  .rj-k { color: var(--text-3); flex: none; width: 56px; }
+  .rj-v { color: var(--text-2); }
+  .rj-v b { color: var(--text-1); font-weight: 600; }
+  .risk-actions { padding: 10px 12px; border-bottom: 1px solid var(--border); background: #fffdf8; }
+  .risk-actions .t { font-size: 12px; font-weight: 600; color: var(--text-1); margin-bottom: 5px; }
+  .risk-actions ol { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.9; color: #7a5a12; }
+  .risk-src .s-t { font-weight: 600; color: var(--text-2); }
 </style>
 </head>
 <body>
@@ -327,7 +411,7 @@
     出口报关单（申报草稿）
     <span class="sync-banner" id="syncBanner"></span>
     <span class="fill-chip" id="fillChip">✔ 信息填写完整</span>
-    <button class="btn-audit" onclick="openDrawer()">AI 审核</button>
+    <button class="btn-audit" id="auditBtn" onclick="onAuditClick()">AI 审核</button>
   </div>
 
   <div class="panel">
@@ -422,6 +506,8 @@ const items = [
     name: "合金钢钻头",
     spec: "0|0|合金钢钻头|工业用|直径≤10mm|无品牌|无型号",
     slots: ["品名", "用途", "规格", "品牌", "型号"],
+    decl: { qty: 5000, qtyUnit: "件", netWeight: 250, unitPrice: 2.59, totalPrice: 12950, currency: "人民币", dest: "美国", origin: "中国", srcPlace: "临沂" },
+    ref: { cat: "工业用合金钢钻头", wRange: [0.02, 0.15], pRange: [1.5, 8], vRange: [30, 120], sources: 12 },
     price: "12,950.00", status: "pass",
     note: "编码与品名、材质匹配",
     result: { type: "pass", text: "申报编码 8207501000 与商品描述（带旋转工作面的合金钢钻头，工业用）匹配，归类依据：HS 8207 税则注释。" },
@@ -432,6 +518,8 @@ const items = [
     name: "手动螺丝刀",
     spec: "0|0|手动螺丝刀|钢制|6件套|无品牌|无型号",
     slots: ["品名", "材质", "规格", "品牌", "型号"],
+    decl: { qty: 1200, qtyUnit: "套", netWeight: 360, unitPrice: 7.30, totalPrice: 8760, currency: "人民币", dest: "德国" },
+    ref: { cat: "钢制手动螺丝刀（6件套）", wRange: [0.15, 0.8], pRange: [4, 20], vRange: [15, 60], sources: 10 },
     price: "8,760.00", status: "pass",
     note: "编码与品名、用途匹配",
     result: { type: "pass", text: "申报编码 8205400000 与商品描述匹配，手动螺丝刀归入 8205.40，无需调整。" },
@@ -442,6 +530,8 @@ const items = [
     name: "塑料面运动鞋靴",
     spec: "0|0|塑料面运动鞋靴|运动鞋|无品牌|无货号",
     slots: ["品名", "款式", "类别（男士）", "成分含量", "品牌", "货号"],
+    decl: { qty: 960, qtyUnit: "双", netWeight: 672, unitPrice: 22, totalPrice: 21120, currency: "人民币", dest: "美国" },
+    ref: { cat: "橡/塑底运动鞋靴", wRange: [0.5, 1.2], pRange: [15, 60], vRange: [20, 80], sources: 14 },
     price: "21,120.00", status: "pass",
     note: "编码与申报要素匹配",
     result: { type: "pass", text: "申报编码 6402992000 与商品名称、规格型号中的申报要素（橡塑制鞋面、运动鞋靴）匹配，无需调整。" },
@@ -455,6 +545,8 @@ const items = [
     name: "电动玩具车",
     spec: "0|0|电动玩具车|塑料及金属|电池驱动|可遥控|无品牌|无货号",
     slots: ["品名", "材质", "动力", "功能", "品牌", "货号"],
+    decl: { qty: 620, qtyUnit: "台", netWeight: 310, unitPrice: 15, totalPrice: 9300, currency: "人民币", dest: "美国" },
+    ref: { cat: "电池驱动可遥控电动玩具车", wRange: [0.3, 1.5], pRange: [10, 50], vRange: [15, 60], sources: 11 },
     price: "9,300.00", status: "fail",
     note: "电动玩具应归入 9503，与现编码不符",
     result: { type: "fail", text: "申报编码 8543709990（其他电气设备）与商品实际用途不符：电动玩具应优先归入品目 9503（玩具），请按推荐编码调整。" },
@@ -468,6 +560,8 @@ const items = [
     name: "汽车烟雾剂",
     spec: "0|0|汽车烟雾剂|石油醚及推进剂|气雾罐装|无品牌|无货号",
     slots: ["品名", "成分", "包装", "品牌", "货号"],
+    decl: { qty: 1800, qtyUnit: "罐", netWeight: 900, unitPrice: 4.10, totalPrice: 7380, currency: "人民币", dest: "日本" },
+    ref: { cat: "汽车用气雾清洁/上光剂", wRange: [0.3, 0.9], pRange: [8, 30], vRange: [12, 50], sources: 13 },
     price: "7,380.00", status: "fail",
     note: "塑料制品编码与气雾剂商品不符，存在危险品瞒报风险",
     result: { type: "fail", text: "申报编码 3926909090（其他塑料制品）仅描述包装容器，未反映商品实质：烟雾剂为化学品制剂且含易燃成分，按塑料制品申报存在危险品瞒报风险，需调整并补充 MSDS。" },
@@ -481,6 +575,8 @@ const items = [
     name: "钢铁制收纳箱",
     spec: "0|0|收纳箱|钢铁制|表面喷塑|40×30×25cm|无品牌|无货号",
     slots: ["品名", "材质", "表面处理", "规格", "品牌", "货号"],
+    decl: { qty: 460, qtyUnit: "个", netWeight: 1380, unitPrice: 30, totalPrice: 13800, currency: "人民币", dest: "英国" },
+    ref: { cat: "钢铁制喷塑收纳箱（40×30×25cm）", wRange: [1.5, 5], pRange: [18, 60], vRange: [8, 25], sources: 12 },
     price: "13,800.00", status: "warn",
     note: "需确认是否归入家具类目 9403",
     result: { type: "warn", text: "申报编码 7326909000（其他钢铁制品）与「家用收纳家具」存在归类交叉：落地式承重储物家具应归入 9403；便携式储物盒可维持现编码。" },
@@ -494,6 +590,8 @@ const items = [
     name: "不锈钢铲/刀",
     spec: "0|0|铲/刀|不锈钢|木柄|园艺用|无品牌|无型号",
     slots: ["品名", "材质", "柄材质", "用途", "品牌", "型号"],
+    decl: { qty: 930, qtyUnit: "把", netWeight: 465, unitPrice: 6, totalPrice: 5580, currency: "人民币", dest: "美国" },
+    ref: { cat: "不锈钢木柄园艺手工具", wRange: [0.3, 1.0], pRange: [4, 18], vRange: [8, 30], sources: 11 },
     price: "5,580.00", status: "fail",
     note: "橡胶制品编码明显错误，建议更正申报",
     result: { type: "fail", text: "申报编码 4019909900（其他硫化橡胶制品）与商品材质完全不符：该商品为不锈钢制园艺工具，属金属手工工具范畴。当前归类将导致税率与监管条件错误，建议按以下推荐编码更正申报。" },
@@ -501,6 +599,28 @@ const items = [
       { code: "8201400090", name: "其他手工用镰刀、砍刀等农业/园艺用刀具", match: "high", reason: "园艺用手工具，归类首选", desc: "不锈钢铲/刀，带柄，园艺用手工具，归入品目 8201 项下。法定计量单位为千克。", source: "《规范申报目录》8201" },
       { code: "8205590000", name: "其他手工工具（未列名）", match: "mid", reason: "形态接近挖掘工具时备选", desc: "若商品形态更接近铲土/挖掘工具而非切削刀具，可归入 8205 项下。", source: "视具体形态而定" }
     ]
+  },
+  {
+    no: 8, declaredCode: "6110300090",
+    name: "毛衣",
+    spec: "0|0|针织|女式|非背心|100%涤纶|无品牌|无货号",
+    slots: ["品名", "类别", "款式", "成分含量", "品牌", "货号"],
+    decl: {
+      qty: 30, qtyUnit: "件", netWeight: 100, weightUnit: "千克",
+      unitPrice: 1, totalPrice: 30, currency: "人民币",
+      legalQty1: 30, legalUnit1: "件", legalQty2: 100, legalUnit2: "千克",
+      dest: "美国", origin: "中国", srcPlace: "临沂", exemption: "照章征税"
+    },
+    ref: {
+      cat: "100% 涤纶针织女式毛衣", wRange: [0.2, 0.6], wHeavy: [0.8, 1.2],
+      pRange: [25, 80], vRange: [40, 120], sources: 16,
+      wNote: "普通 100% 涤纶针织女毛衣常规大多 0.2–0.6kg / 件；就算加厚重磅毛衣一般也就 0.8–1.2kg / 件。",
+      pNote: "正常出口美国的 100% 涤纶女针织毛衣，出厂成本远高于 1 元 / 件。"
+    },
+    price: "30.00", status: "pass",
+    note: "编码与品名、成分匹配",
+    result: { type: "pass", text: "申报编码 6110300090（化纤制针织套头衫等）与商品描述（100% 涤纶针织女式毛衣）匹配，归类依据：HS 6110 税则注释。" },
+    recs: []
   }
 ];
 
@@ -589,6 +709,197 @@ function syncDynamic() {
   });
 }
 
+// ============ 申报价格 / 货重比风险预判 ============
+// 海关价格参考库与风控模型参数不对外公布，此处以「报关员经验区间 + 公开资料检索」
+// 得到的常规区间为基准，复刻报关前人工风险预判逻辑。
+const f2 = n => Number(n.toFixed(2)).toString();
+const f1 = n => n.toFixed(1);
+
+function riskOf(it) {
+  const d = it.decl, r = it.ref;
+  if (!d || !r) return null;
+  const perWeight = d.netWeight / d.qty;          // 单件重量 kg/件
+  const unitPrice = d.totalPrice / d.qty;        // 单价 元/件（应与申报单价一致）
+  const unitValue = d.totalPrice / d.netWeight;  // 单位货值 元/kg
+
+  // ① 货重比：单件重量 vs 常规区间（有加重款口径时取加重款上限）
+  const wUpper = r.wHeavy ? r.wHeavy[1] : r.wRange[1];
+  let wLevel = "ok", wJudge = "";
+  if (perWeight > wUpper * 2) {
+    wLevel = "high";
+    wJudge = `单件约 ${f2(perWeight)}kg / ${d.qtyUnit}，为常规上限（${f2(wUpper)}kg）的 ${f1(perWeight / wUpper)} 倍，属于极反常；除非是超大加厚特殊款式，否则海关系统会判定重量逻辑不合理。`;
+  } else if (perWeight > wUpper) {
+    wLevel = "mid";
+    wJudge = `单件约 ${f2(perWeight)}kg / ${d.qtyUnit}，超出常规上限 ${f2(wUpper)}kg，建议核实是否为加厚 / 大件款式。`;
+  } else if (perWeight < r.wRange[0]) {
+    wLevel = "mid";
+    wJudge = `单件约 ${f2(perWeight)}kg / ${d.qtyUnit}，低于常规下限 ${f2(r.wRange[0])}kg，建议核实净重是否少报。`;
+  } else {
+    wJudge = `单件约 ${f2(perWeight)}kg / ${d.qtyUnit}，落在常规区间 ${f2(r.wRange[0])}–${f2(r.wRange[1])}kg / ${d.qtyUnit} 内。`;
+  }
+
+  // ② 价格比：单价 + 单位货值 双指标，取更严重者
+  const pFloor = r.pRange[0], vFloor = r.vRange[0];
+  const worst = Math.min(unitPrice / pFloor, unitValue / vFloor);
+  let pLevel = "ok", pJudge = "";
+  if (worst < 0.2) {
+    pLevel = "high";
+    pJudge = `单价 ${f2(unitPrice)} 元 / ${d.qtyUnit}、单位货值 ${f2(unitValue)} 元/kg，远低于常规下限（单价 ${pFloor} 元、单位货值 ${vFloor} 元/kg）；即便按样品、尾货、次品申报，偏离幅度仍过大，审价预警概率很高。`;
+  } else if (worst < 1) {
+    pLevel = "mid";
+    pJudge = `单价 ${f2(unitPrice)} 元 / ${d.qtyUnit}、单位货值 ${f2(unitValue)} 元/kg，低于常规下限（单价 ${pFloor} 元、单位货值 ${vFloor} 元/kg），建议核实是否低报价格并备妥价格说明。`;
+  } else {
+    pJudge = `单价 ${f2(unitPrice)} 元 / ${d.qtyUnit}、单位货值 ${f2(unitValue)} 元/kg，处于常规区间内。`;
+  }
+
+  const rank = { ok: 0, mid: 1, high: 2 };
+  const level = rank[wLevel] >= rank[pLevel] ? wLevel : pLevel;
+
+  // ③ 结构化判定：把「参考依据 / 实算值 / 判定 / 要做什么」逐项对应，避免笼统结论
+  const wBase = `单件 ${f2(r.wRange[0])}–${f2(r.wRange[1])} kg / ${d.qtyUnit}${r.wHeavy ? `（加重款上限 ${f2(r.wHeavy[1])} kg）` : ""}`;
+  const pBase = `单价 ≥ ${pFloor} 元 / ${d.qtyUnit}、单位货值 ≥ ${vFloor} 元/kg`;
+  const wVal = `单件 ${f2(perWeight)} kg / ${d.qtyUnit}`;
+  const pVal = `单价 ${f2(unitPrice)} 元 / ${d.qtyUnit}、单位货值 ${f2(unitValue)} 元/kg`;
+  const abnormal = [];
+  if (wLevel !== "ok") abnormal.push("货重比");
+  if (pLevel !== "ok") abnormal.push("价格比");
+  const concl = !abnormal.length
+    ? "货重比、价格比均在常规区间内，未见明显异常"
+    : abnormal.length === 2
+      ? `货重比、价格比均偏离常规区间，${level === "high" ? "风险程度高，大概率触发海关价格 / 重量布控" : "需核实申报数据并备妥说明资料"}`
+      : `${abnormal[0]}偏离常规区间${wLevel !== "ok" ? "（价格比正常）" : "（货重比正常）"}，${pLevel !== "ok" ? "存在低报价格风险" : "存在重量逻辑风险"}，建议核实并备妥说明资料`;
+  const actions = [];
+  if (wLevel !== "ok") actions.push(`核对净重 ${d.netWeight}kg 与数量 ${d.qty} ${d.qtyUnit} 是否申报有误（${wVal}），必要时更正重量数据。`);
+  if (pLevel !== "ok") actions.push(`核实 ${pVal} 是否低报，必要时更正申报价格。`);
+  if (abnormal.length) actions.push("备妥对应说明资料（合同、发票、成本构成、称重凭证），以备海关查核；不能提供合理说明的将面临改单等处罚。");
+
+  return { d, r, perWeight, unitPrice, unitValue, wLevel, pLevel, level, wJudge, pJudge,
+           wBase, pBase, wVal, pVal, abnormal, concl, actions };
+}
+
+// 单个维度的判定卡：参考区间 → 申报实算 → 判定 → 经验口径
+function judgeItem(no, name, level, base, val, verdict, note) {
+  const tag = { ok: "✔ 正常", mid: "⚠ 需关注", high: "✖ 异常" }[level];
+  return `<div class="rj-item">
+    <div class="rj-head"><span class="rj-no">${no}</span>${name}<span class="rj-tag ${level}">${tag}</span></div>
+    <div class="rj-line"><span class="rj-k">参考区间</span><span class="rj-v"><b>${base}</b></span></div>
+    <div class="rj-line"><span class="rj-k">申报实算</span><span class="rj-v"><b>${val}</b></span></div>
+    <div class="rj-line"><span class="rj-k">判定</span><span class="rj-v">${verdict}</span></div>
+    ${note ? `<div class="rj-line"><span class="rj-k">经验口径</span><span class="rj-v">${note}</span></div>` : ""}
+  </div>`;
+}
+
+// 详情区：货重比 / 价格比预判完整推演
+function renderRisk(it) {
+  const k = riskOf(it);
+  if (!k) return "";
+  const { d, r } = k;
+  const lvText = k.level === "ok" ? "未见异常" : "需关注";
+  const concl = k.concl;   // 由异常维度拼出，明确点名是哪一项偏离
+
+  return `
+    <div class="sec-title">申报价格 / 货重风险预判
+      <span class="info-icon" tabindex="0" data-tip="海关内部按价格参考库与风控模型判断价格合理区间、货重比，但不对外公布；此处由 AI 依据报关员经验区间与公开资料检索，复刻报关前人工风险预判">?</span>
+    </div>
+    <div class="risk-box ${k.level}">
+      <div class="risk-head">
+        <span>${k.level === "ok" ? "✔" : "⚑"}</span>
+        <span>${d.qty} ${d.qtyUnit} · 净重 ${d.netWeight}kg · 总价 ${f2(d.totalPrice)} ${d.currency}</span>
+        <span class="risk-level" title="${k.level === "ok" ? "货重比、价格比均在常规区间内" : riskFocusLong(k) + "，需核实并备妥说明资料"}">${k.level === "ok" ? "✔" : "⚑"} ${lvText}${k.level === "ok" ? "" : "：" + riskFocusShort(k)}</span>
+      </div>
+      <div class="risk-data">
+        <span class="rd"><span class="k">数量</span><span class="v">${d.qty} ${d.qtyUnit}</span></span>
+        <span class="rd"><span class="k">法定第二数量</span><span class="v">${d.netWeight} ${d.weightUnit || d.legalUnit2 || "千克"}</span></span>
+        <span class="rd"><span class="k">单价</span><span class="v">${f2(d.unitPrice)} 元</span></span>
+        <span class="rd"><span class="k">总价</span><span class="v">${f2(d.totalPrice)} ${d.currency}</span></span>
+        <span class="rd"><span class="k">最终目的国</span><span class="v">${d.dest}</span></span>
+      </div>
+      <div class="risk-sec">
+        <div class="t">先算数据</div>
+        <div class="risk-calc">
+          <div><span class="ck">✔</span>单件重量 = ${d.netWeight} ÷ ${d.qty} ≈ <span class="num">${f2(k.perWeight)}kg / ${d.qtyUnit}</span></div>
+          <div><span class="ck">✔</span>单价 <span class="num">${f2(k.unitPrice)} 元 / ${d.qtyUnit}</span>，总货值 ${f2(d.totalPrice)} 元</div>
+          <div><span class="ck">✔</span>单位货值（价格 / 公斤）= ${f2(d.totalPrice)} ÷ ${d.netWeight} = <span class="num">${f2(k.unitValue)} 元/kg</span></div>
+        </div>
+      </div>
+      <div class="risk-concl">结论：${concl}</div>
+      <div class="risk-sec">
+        <div class="t">逐项判定（对比 ${r.cat} 的常规区间）</div>
+        <div class="risk-judge">
+          ${judgeItem("1", "货重比", k.wLevel, k.wBase, k.wVal, k.wJudge, r.wNote)}
+          ${judgeItem("2", "价格比", k.pLevel, k.pBase, k.pVal, k.pJudge, r.pNote)}
+        </div>
+      </div>
+      ${k.actions.length ? `<div class="risk-actions">
+        <div class="t">建议动作</div>
+        <ol>${k.actions.map(a => `<li>${a}</li>`).join("")}</ol>
+      </div>` : ""}
+      <div class="risk-src"><span class="s-t">参考依据：</span>上表常规区间取自报关员经验 + 公开资料检索（参考 ${r.sources} 篇）。海关价格参考库与风控模型参数不对外公布，本结果仅为报关前人工风险预判，不代表海关审定结论；一旦命中预警，海关会向发货人 / 报关行查核单据准确性，不能提供合理说明及相关资料的，将面临改单等处罚。</div>
+    </div>`;
+}
+
+// 价重风险只有「需关注」一种类型；具体关注哪一项放在解释说明里，不再分多套类型标签
+const riskTypeText = "价重需关注";
+function riskFocusShort(rk) { return rk && rk.abnormal.length ? rk.abnormal.join("、") + "异常" : ""; }
+function riskFocusLong(rk)  { return rk && rk.abnormal.length ? rk.abnormal.map(x => x + "偏离常规区间").join("、") : ""; }
+
+// ============ 首页「AI 审核」按钮：异步发起 → 审核中 → 完成角标 ============
+let auditState = "idle";    // idle / running / done / dirty
+let auditUnread = false;    // 结果未读红点
+
+// 角标口径：编码核验有问题 或 价重风险预警的商品数（同一商品只计一次）
+function issueCount() {
+  if (!verified) return 0;
+  return items.filter(it => {
+    const codeIssue = it.adoptedIdx === null && !it.synced && it.status !== "pass";
+    const rk = riskOf(it);
+    return codeIssue || (rk && rk.level !== "ok");
+  }).length;
+}
+function renderAuditBtn() {
+  const el = $("auditBtn");
+  if (!el) return;
+  if (auditState === "running") {
+    el.className = "btn-audit running";
+    el.disabled = true;
+    el.title = "AI 正在审核，请稍候";
+    el.innerHTML = `<span class="spin"></span>审核中…`;
+    return;
+  }
+  el.className = "btn-audit";
+  el.disabled = false;
+  const n = issueCount();
+  const codeN = verified ? items.filter(it => it.adoptedIdx === null && !it.synced && it.status !== "pass").length : 0;
+  const riskN = verified ? items.filter(it => ((riskOf(it) || {}).level || "ok") !== "ok").length : 0;
+  const badge = auditState === "done"
+    ? `<span class="audit-badge">${n}</span>`
+    : auditState === "dirty" ? `<span class="audit-badge stale">!</span>` : "";
+  const dot = auditState === "done" && auditUnread ? `<span class="audit-dot"></span>` : "";
+  el.title = auditState === "done"
+    ? `AI 审核完成：${n} 项商品需处理（编码问题 ${codeN} 项、价重需关注 ${riskN} 项），点击查看结果`
+    : auditState === "dirty" ? "商品信息已变更，审核结果可能过期，点击重新核验" : "点击发起 AI 审核";
+  el.innerHTML = `AI 审核${badge}${dot}`;
+}
+function setAuditState(s, unread) {
+  auditState = s;
+  if (unread !== undefined) auditUnread = unread;
+  renderAuditBtn();
+}
+function onAuditClick() {
+  if (auditState === "running") return;
+  if (auditState === "done" || auditState === "dirty") { openDrawer(); return; }
+  runAudit();
+}
+// 异步发起：首页按钮立即进入审核中态，审核在页面后台推进，不弹抽屉（否则按钮被抽屉盖住）
+// 完成后按钮显示检出数量角标 + 未读红点，点击按钮再打开抽屉看结果
+function runAudit() {
+  syncDynamic();
+  renderForm();
+  refreshFillChip();
+  closeDrawer();
+  startVerify();
+}
+
 // 首页填写状态标签
 function refreshFillChip() {
   const bad = items.filter(i => specIssueOf(i));
@@ -610,7 +921,7 @@ function onEdit(i, field, el) {
     const fe = $("feCell" + i);
     if (fe) fe.innerHTML = feCell(items[i]);   // 申报要素列实时刷新
   }
-  if (verified) dirty = true;
+  if (verified) { dirty = true; setAuditState("dirty", false); }  // 弱联动方案 B：只提示，不自动重跑
   syncDynamic();
   refreshFillChip();
 }
@@ -632,6 +943,8 @@ function renderForm() {
   $("formTbody").innerHTML = items.map((it, i) => {
     // AI 检出问题的标记：仅在完成过核验、且该商品当前仍有未处理问题时显示
     const hasIssue = verified && it.adoptedIdx === null && !it.synced && it.status !== "pass";
+    const rk = riskOf(it);
+    const hasRisk = verified && rk && rk.level !== "ok";
     const emptySpec = !(it.spec || "").trim();
     return `
     <tr>
@@ -642,6 +955,7 @@ function renderForm() {
           <span class="code-mono">${it.effCode}</span>
         </span>
         ${hasIssue ? `<span class="issue-icon" title="AI 核验发现该商品编码存在问题，点击查看" onclick="openDrawer();selectItem(${i})">!</span>` : ""}
+        ${hasRisk ? `<span class="risk-icon" title="AI 预判该商品${riskTypeText}：${riskFocusShort(rk)}，点击查看" onclick="openDrawer();selectItem(${i})">⚑</span>` : ""}
       </td>
       <td>
         <div class="g-name editable" contenteditable="true" data-ph="商品名称未填写"
@@ -672,7 +986,8 @@ function renderStat() {
     pass: items.filter(i => i.adoptedIdx === null && i.status === "pass").length,
     warn: items.filter(i => i.adoptedIdx === null && i.status === "warn").length,
     fail: items.filter(i => i.adoptedIdx === null && i.status === "fail").length,
-    fixed: adoptedCount()
+    fixed: adoptedCount(),
+    riskNeed: items.filter(i => ["high", "mid"].includes((riskOf(i) || {}).level)).length
   };
   $("sumTotal").textContent = c.total;
   $("statBar").innerHTML =
@@ -680,12 +995,14 @@ function renderStat() {
      <span class="chip g">✔ 通过 ${c.pass}</span>
      <span class="chip o">⚠ 疑点 ${c.warn}</span>
      <span class="chip r">✖ 不通过 ${c.fail}</span>
-     <span class="chip b">▣ 已修正 ${c.fixed}</span>`;
+     <span class="chip b">▣ 已修正 ${c.fixed}</span>` +
+    (c.riskNeed ? `<span class="chip o" title="货重比 / 价格比偏离常规区间，需核实并备妥说明资料；具体关注项见「主要说明」列">⚑ 价重需关注 ${c.riskNeed}</span>` : "");
 }
 
 function renderTable() {
   $("itemTbody").innerHTML = items.map((it, i) => {
     const adopted = it.adoptedIdx !== null;
+    const rk = riskOf(it);
     return `
     <tr class="item ${i === currentIdx ? "active" : ""}" onclick="selectItem(${i})">
       <td>${it.no}</td>
@@ -694,8 +1011,11 @@ function renderTable() {
         <div>${esc(it.name)}</div>
         <div class="spec-line">${it.spec ? esc(it.spec) : '<span class="spec-empty">规格型号未填写</span>'}</div>
       </td>
-      <td><span class="status-tag ${stClass[adopted ? "fixed" : it.status]}">${stText[adopted ? "fixed" : it.status]}</span></td>
-      <td style="color:var(--text-3);font-size:11.5px">${it.note}</td>
+      <td><span class="status-tag ${stClass[adopted ? "fixed" : it.status]}">${stText[adopted ? "fixed" : it.status]}</span>
+        ${rk && rk.level !== "ok" ? `<div class="risk-mini">⚑ ${riskTypeText}</div>` : ""}</td>
+      <td style="color:var(--text-3);font-size:11.5px">${it.note}
+        ${rk && rk.level !== "ok" ? `<div class="risk-focus" title="${riskFocusLong(rk)}，需核实并备妥说明资料"><span class="rf-tag">⚑ ${riskTypeText}</span>${riskFocusShort(rk)}</div>` : ""}
+      </td>
     </tr>`;
   }).join("");
 }
@@ -772,6 +1092,8 @@ function renderDetail() {
     </div>
 
     ${recHtml}
+
+    ${renderRisk(it)}
   `;
 }
 
@@ -835,7 +1157,7 @@ function submitCodes() {
   const changed = items.filter(i => i.adoptedIdx !== null);
   if (!changed.length) { toast("当前没有已修正的商品编码"); return; }
   changed.forEach(it => { it.synced = true; });
-  renderForm(); renderAll();
+  renderForm(); renderAll(); renderAuditBtn();
   const b = $("syncBanner");
   b.textContent = `✔ 本次已回写 ${changed.length} 项修正编码（${changed.map(i => i.no + "号 " + i.declaredCode + "→" + i.effCode).join("、")}）`;
   b.classList.add("show");
@@ -856,6 +1178,7 @@ function openDrawer() {
   syncDynamic();
   renderForm();
   refreshFillChip();
+  if (auditState === "done") { auditUnread = false; renderAuditBtn(); }  // 打开即已读，红点消失
   $("drawer").classList.remove("hide");
   $("mask").classList.remove("hide");
   setView(verified && !dirty ? "result" : "confirm");
@@ -892,11 +1215,12 @@ function renderConfirm() {
     </div>
     <div class="cf-table">
       <table>
-        <colgroup><col style="width:44px"><col style="width:112px"><col><col style="width:88px"></colgroup>
-        <thead><tr><th>序号</th><th>商品编号</th><th>商品名称、规格型号</th><th>信息完整性</th></tr></thead>
+        <colgroup><col style="width:40px"><col style="width:98px"><col><col style="width:140px"><col style="width:86px"></colgroup>
+        <thead><tr><th>序号</th><th>商品编号</th><th>商品名称、规格型号</th><th>申报价重数据</th><th>信息完整性</th></tr></thead>
         <tbody>
           ${items.map(it => {
             const issue = specIssueOf(it);
+            const d = it.decl || {};
             return `
             <tr>
               <td>${it.no}</td>
@@ -904,6 +1228,9 @@ function renderConfirm() {
               <td>
                 <div>${esc(it.name)}</div>
                 <div class="spec-line">${it.spec ? esc(it.spec) : '<span class="spec-empty">规格型号未填写</span>'}</div>
+              </td>
+              <td style="font-size:11px;color:var(--text-2);line-height:1.7;white-space:nowrap">
+                ${d.qty ? `${d.qty}${d.qtyUnit} · 净重 ${d.netWeight}kg<br>单价 ${f2(d.unitPrice)} 元 · 总价 ${f2(d.totalPrice)} 元` : "—"}
               </td>
               <td>${issue
                 ? `<span class="cf-bad">⚠ 待补充</span>`
@@ -927,8 +1254,8 @@ function renderLoading(doneCount, runningIdx) {
   $("loadingPanel").innerHTML = `
     <div class="loading-box">
       <div class="loading-ring"></div>
-      <div class="loading-title">AI 正在核验商品编码…</div>
-      <div class="loading-step">${cur ? `正在核验第 ${cur.no} / ${items.length} 项：${cur.name}` : "正在生成核验结论…"}</div>
+      <div class="loading-title">AI 正在核验商品编码及申报价重…</div>
+      <div class="loading-step">${cur ? `正在核验第 ${cur.no} / ${items.length} 项：${cur.name}（归类 + 货重比 / 价格比）` : "正在生成核验结论…"}</div>
       <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
       <div class="progress-txt">已完成 ${doneCount} / ${items.length} 项</div>
       <div class="task-list">
@@ -947,6 +1274,7 @@ function renderLoading(doneCount, runningIdx) {
 
 function startVerify() {
   syncDynamic();            // 按首页当前填写内容重新判定（要素缺失型商品结论随之变化）
+  setAuditState("running"); // 首页按钮同步进入「审核中…」
   setView("loading");
   let i = 0;
   renderLoading(0, 0);
@@ -963,11 +1291,14 @@ function startVerify() {
         dirty = false;
         renderForm();          // 首页刷新 AI 问题标记
         setView("result");
+        setAuditState("done", true);   // 按钮恢复并显示检出数量角标 + 未读红点
         const p = items.filter(x => x.adoptedIdx === null && x.status === "pass").length;
         const w = items.filter(x => x.adoptedIdx === null && x.status === "warn").length;
         const f = items.filter(x => x.adoptedIdx === null && x.status === "fail").length;
         const fx = adoptedCount();
-        toast(`核验完成：通过 ${p} · 疑点 ${w} · 不通过 ${f}${fx ? ` · 已修正 ${fx}` : ""}`);
+        const rh = items.filter(x => (riskOf(x) || {}).level === "high").length;
+        const rm = items.filter(x => (riskOf(x) || {}).level === "mid").length;
+        toast(`核验完成：通过 ${p} · 疑点 ${w} · 不通过 ${f}${fx ? ` · 已修正 ${fx}` : ""}${rh || rm ? ` · 价重需关注 ${rh + rm}` : ""}`);
       }, 500);
     }
   }, 420);
@@ -984,6 +1315,7 @@ syncDynamic();
 renderForm();
 refreshFillChip();
 setView("confirm");
+renderAuditBtn();
 </script>
 </body>
 </html>
